@@ -1,5 +1,6 @@
 use crate::errors::ParseError;
 
+#[derive(Debug)]
 pub struct Record {
     name: String,
     subject: String,
@@ -49,4 +50,61 @@ pub fn parse_all(text: &str) -> (Vec<Record>, Vec<(usize, ParseError)>) {
         }
     }
     (records, errors)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::assert_matches;
+
+    use super::*;
+
+    #[test]
+    fn valid_line_boundary_scores() {
+        let cases = [
+            ("alice,math,90", "alice", "math", 90),
+            ("bob,chem,0", "bob", "chem", 0),
+            ("carol,physics,100", "carol", "physics", 100),
+        ];
+
+        for (line, expected_name, expected_subject, expected_score) in cases {
+            match parse_line(line) {
+                Ok(rec) => {
+                    assert_eq!(rec.name(), expected_name);
+                    assert_eq!(rec.subject(), expected_subject);
+                    assert_eq!(rec.score(), expected_score);
+                }
+                Err(err) => panic!("expected Ok for {line:?}, got Err({err})"),
+            }
+        }
+    }
+
+    #[test]
+    fn score_too_high() {
+        let result = parse_line("phani,love,143");
+        assert_matches!(
+            result,
+            Err(ParseError::ScoreTooHigh(143)),
+            "expected Err(ScoreTooHigh(143)), got {result:?}"
+        );
+    }
+
+    #[test]
+    fn bad_field_count() {
+        let result = parse_line("alice,match");
+        assert_matches!(
+            result,
+            Err(ParseError::BadFieldCount(2)),
+            "expected Err(BadFieldCount(2)), got {result:?}"
+        );
+    }
+
+    #[test]
+    fn score_error() {
+        let result = parse_line("alice,match,x");
+        assert_matches!(
+            result,
+            Err(ParseError::Score(_)),
+            "expected Err(Score(_)), got {result:?}"
+        );
+    }
 }

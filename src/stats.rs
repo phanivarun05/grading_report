@@ -42,3 +42,61 @@ pub fn best_in_subject<'a>(records: &'a [Record], subject: &str) -> Option<&'a R
         .filter(|rec| rec.subject() == subject)
         .max_by_key(|rec| rec.score())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::record::parse_all;
+
+    fn sample_records() -> Vec<Record> {
+        let input = "\
+        carol,math,90
+        alice,math,60
+        alice,physics,30
+        bob,chem,75";
+        let (records, errors) = parse_all(input);
+        assert!(errors.is_empty(), "unexpected parse errors: {errors:?}");
+        records
+    }
+
+    #[test]
+    fn avg_by_sbj() {
+        let records = sample_records();
+        let averages = average_by_subject(&records);
+        let tolerance = 1e-9;
+
+        assert_eq!(averages.len(), 3);
+
+        let expected = [
+            ("chem", 75.0_f64),
+            ("math", 75.0_f64),
+            ("physics", 30.0_f64),
+        ];
+
+        for (subject, want) in expected {
+            match averages.get(subject) {
+                Some(&got) => assert!(
+                    (got - want).abs() < tolerance,
+                    "{subject}: expected {want}, got {got}"
+                ),
+                None => panic!("missing subject: {subject}"),
+            }
+        }
+    }
+
+    #[test]
+    fn top_students_tie_break() {
+        let records = sample_records();
+
+        let top = top_students(&records, 3);
+
+        assert_eq!(
+            top,
+            vec![
+                (String::from("alice"), 90),
+                (String::from("carol"), 90),
+                (String::from("bob"), 75),
+            ]
+        );
+    }
+}
