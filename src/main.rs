@@ -1,9 +1,5 @@
-mod errors;
-mod record;
-mod stats;
-
-use record::parse_all;
-use stats::{average_by_subject, best_in_subject, top_students};
+use grade_report::record::parse_all;
+use grade_report::stats::{average_by_subject, best_in_subject, top_students};
 
 const DATA: &str = "\
 alice,math,90
