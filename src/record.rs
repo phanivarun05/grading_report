@@ -21,6 +21,27 @@ impl Record {
     }
 }
 
+/// Parses a single `name,subject,score` CSV line into a [`Record`].
+///
+/// # Errors
+///
+/// Returns [`ParseError::BadFieldCount`] if the line does not have 3 comma-separated
+/// fields, [`ParseError::Score`] if the score is not a valid `u32`, or
+/// [`ParseError::ScoreTooHigh`] if the score is greater than `100`.
+///
+/// # Examples
+///
+/// ```
+/// use grade_report::record::parse_line;
+///
+/// # fn main() -> Result<(), grade_report::errors::ParseError> {
+/// let rec = parse_line("alice,math,90")?;
+/// assert_eq!(rec.name(), "alice");
+/// assert_eq!(rec.subject(), "math");
+/// assert_eq!(rec.score(), 90);
+/// # Ok(())
+/// # }
+/// ```
 pub fn parse_line(line: &str) -> Result<Record, ParseError> {
     let record: Vec<&str> = line.split(',').map(str::trim).collect();
     let [name, subject, raw_score] = record.as_slice() else {
